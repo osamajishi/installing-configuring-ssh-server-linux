@@ -1,67 +1,70 @@
 # Installing and Configuring an OpenSSH Server on Ubuntu Linux
 
-A hands-on cloud and Linux systems administration project demonstrating how to provision an Ubuntu 24.04 LTS instance on Microsoft Azure, install and manage the OpenSSH daemon, configure firewall access, and establish secure remote terminal sessions.
+## Objective
 
----
+Provision an Ubuntu 24.04 LTS virtual machine in Azure, install and configure the OpenSSH server, allow SSH through the host firewall, and validate remote SSH access.
 
-## 📌 Project Overview & Architecture
+## Resources Created
 
-* **Cloud Provider:** Microsoft Azure
-* **Operating System:** Ubuntu 24.04 LTS (`myVM`)
-* **Hardware Specs:** Standard B2s (2 vCPUs, 4 GiB RAM)
-* **Networking:** 
-  * Virtual Network: `vnet-eastus-1` (`172.16.0.0/16`)
-  * Subnet: `snet-eastus-1` (`172.16.0.0/24`)
-  * Public IP: `20.42.8.173`
-  * Private IP: `172.16.0.4`
-* **Security:** Network Security Group (`myVM-nsg`) allowing inbound traffic on Port 22 (SSH) and Port 80 (HTTP).
+- Ubuntu 24.04 LTS virtual machine `myVM` in East US, Standard B2s
+- Virtual network `vnet-eastus-1` with address space `172.16.0.0/16` and subnet `snet-eastus-1` (`172.16.0.0/24`)
+- Public IP address `20.42.8.173` and private IP address `172.16.0.4`
+- Network security group `myVM-nsg` with inbound SSH on port 22 and HTTP on port 80
+- Network interface `myvm697` and public IP address resource `myVM-ip`
 
----
+![Resource group resources](images/01-resource-group-resources.png)
 
-## ⚙️ Step-by-Step Implementation
+## Implementation
 
-### Step 1: Azure Infrastructure Deployment
+### 1. Deploy the Ubuntu virtual machine
 
-The virtual machine and supporting network resources were provisioned using an Azure Resource Manager (ARM) template:
+Deployed `myVM` running Ubuntu 24.04 LTS on Standard B2s in East US, connected to `vnet-eastus-1/snet-eastus-1` with private IP address `172.16.0.4` and public IP address `20.42.8.173`.
 
-![resources](resources.png)
-![ubuntu-server](ubuntu-server.png)
+![Ubuntu virtual machine](images/02-ubuntu-virtual-machine.png)
 
----
+### 2. Update the system packages
 
-### Step 2: System Package Updates
+Connected to the virtual machine and ran `sudo apt update && sudo apt upgrade -y` to update the package lists and installed packages.
 
-Connected to the instance and updated local repositories and system packages to their latest versions:
+![Update packages](images/03-update-packages.png)
 
-![update-apt](update-apt.png)
+### 3. Install the OpenSSH server
 
-Step 3: Install OpenSSH Server
-Installed the openssh-server package using the APT package manager:
+Ran `sudo apt install openssh-server` to install the OpenSSH server package.
 
-![install-ssh-server](install-ssh-server.png)
+![Install OpenSSH server](images/04-install-openssh-server.png)
 
-Step 4: Service Management (Start & Enable)
-Started the SSH service and configured systemd to automatically launch the daemon on system boot:
+### 4. Start and enable the SSH service
 
-![start-enable-ssh](start-enable-ssh.png)
+Started the SSH service with `sudo systemctl start ssh` and enabled it at boot with `sudo systemctl enable ssh`, which created the systemd service symlinks.
 
-Step 5: Service Status Verification
-Verified that the SSH daemon is active, running, and listening on Port 22:
+![Start and enable SSH service](images/05-start-enable-ssh-service.png)
 
-![verify-status-ssh](verify-status-ssh.png)
+### 5. Verify the SSH service status
 
-Step 6: Host Firewall Configuration (UFW)
-Configured the Uncomplicated Firewall (UFW) to allow incoming traffic on the default SSH port:
+Checked the service with `sudo systemctl status ssh`. The `ssh.service` unit was loaded, enabled, and active (running), listening on port 22.
 
-![allow-ssh-ufw](allow-ssh-ufw.png)
+![SSH service status](images/06-ssh-service-status.png)
 
-Step 7: Remote Client Connection & Verification
-Established a remote connection from the local machine using PuTTY:
+### 6. Allow SSH in the host firewall
 
-![putty-login](putty-login.png)
+Ran `sudo ufw allow ssh` to allow incoming SSH traffic through the Uncomplicated Firewall. The IPv4 and IPv6 rules were updated.
 
-Validated end-to-end SSH access directly via terminal to rootadmin@20.42.8.173:
+![Allow SSH in UFW](images/07-allow-ssh-ufw.png)
 
-![verify-ssh-login](verify-ssh-login.png)
+## Validation
 
+Connected to `myVM` with PuTTY and reached the Ubuntu shell. A direct SSH connection to the public IP address `20.42.8.173` also succeeded, showing the Ubuntu 24.04.5 LTS welcome message with private IP address `172.16.0.4` on `eth0`, confirming end-to-end SSH access.
 
+![PuTTY SSH session](images/08-putty-ssh-session.png)
+
+![Verify SSH login](images/09-verify-ssh-login.png)
+
+## Key Learnings
+
+- Deploying an Ubuntu virtual machine in Azure with network security group rules
+- Updating packages with APT
+- Installing the OpenSSH server package
+- Starting, enabling, and checking services with `systemctl`
+- Allowing SSH traffic with UFW
+- Validating remote access with PuTTY and SSH
